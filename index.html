@@ -1,0 +1,1637 @@
+
+<!DOCTYPE html>
+
+<html lang="ko">
+<head>
+<meta charset="utf-8"/>
+<title>셀러 정산리스트</title>
+<style>
+  :root {
+    --accent: #4f46e5; --accent-dark: #4338ca; --accent-soft: #eef2ff;
+    --border: #e2e8f0; --text: #1e293b; --text-muted: #64748b;
+    --bg: #f1f5f9; --surface: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, &#34;Segoe UI&#34;, system-ui, &#34;Malgun Gothic&#34;, &#34;Apple SD Gothic Neo&#34;, sans-serif;
+    margin: 0; color: var(--text); background: var(--bg); line-height: 1.5; -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: 100%; margin: 0; padding: 24px 32px 48px; }
+  h1 { font-size: 21px; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 18px; color: var(--text); }
+  h3 { font-size: 14px; font-weight: 700; color: var(--text-muted); margin: 0 0 10px; }
+
+  .tabs { margin-bottom: 22px; display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
+  .tabs a {
+    display: inline-block; padding: 9px 18px; text-decoration: none; color: var(--text-muted);
+    font-size: 13px; font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px;
+    transition: color 0.15s ease;
+  }
+  .tabs a:hover { color: var(--text); }
+  .tabs a.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .table-wrap {
+    overflow-x: auto; overflow-y: auto; max-height: 72vh; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--surface); box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+  }
+  .table-wrap::-webkit-scrollbar { height: 12px; width: 12px; }
+  .table-wrap::-webkit-scrollbar-track { background: #f8fafc; }
+  .table-wrap::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 20px; border: 3px solid #f8fafc; }
+  .table-wrap::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; background: var(--surface); }
+  table.data-table { table-layout: fixed; }
+  th, td { border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); padding: 6px 8px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  th:last-child, td:last-child { border-right: none; }
+  th {
+    background: #f8fafc; color: var(--text-muted); font-weight: 700; font-size: 11.5px;
+    letter-spacing: 0.01em; position: sticky; top: 0; white-space: normal; word-break: keep-all; line-height: 1.3;
+  }
+  td:first-child, th:first-child { text-align: center; }
+  td.wrap-cell { white-space: normal; word-break: break-word; overflow: visible; text-overflow: clip; }
+  tbody tr:hover { background: #f8fafc; }
+  tr.sellerlink-row { background: var(--accent-soft); }
+  tr.filter-row td { background: #fafbfc; padding: 4px 8px; }
+  tr.filter-row input.col-filter {
+    width: 100%; box-sizing: border-box; border: 1px solid var(--border); border-radius: 4px;
+    padding: 4px 6px; font-size: 11.5px; background: var(--surface);
+  }
+  .col-resizer {
+    position: absolute; top: 0; right: -3px; width: 7px; height: 100%;
+    cursor: col-resize; user-select: none; z-index: 2;
+  }
+  .col-resizer:hover, .col-resizer.resizing { background: var(--accent); opacity: 0.4; }
+  .empty { color: #94a3b8; }
+  .notice-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .notice {
+    display: inline-block; width: fit-content;
+    color: #92400e; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px;
+    padding: 10px 14px; font-size: 13px;
+  }
+  input[type=text], input[type=date], select {
+    width: 100%; box-sizing: border-box; border: 1px solid var(--border); padding: 5px 7px;
+    font-size: 12.5px; border-radius: 5px; background: var(--surface); color: var(--text);
+    font-family: inherit;
+  }
+  input[name^=&#34;manager__&#34;], input[name^=&#34;settlement_manager__&#34;] {
+    width: 160px !important; min-width: 160px !important;
+  }
+  input[type=text]:focus, input[type=date]:focus, input[type=month]:focus, textarea:focus {
+    outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  form.month-form {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 16px; margin-bottom: 22px; box-sizing: border-box;
+    box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+  }
+  .month-label { font-size: 12.5px; color: var(--text-muted); font-weight: 700; }
+  form.month-form input[type=month] {
+    border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px;
+    font-size: 13px; color: var(--text); background: var(--surface); font-family: inherit;
+  }
+  .download-link {
+    margin-left: auto; font-size: 13px; font-weight: 600; color: var(--accent);
+    text-decoration: none; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 6px;
+  }
+  .download-link:hover { background: var(--accent-soft); }
+
+  button {
+    padding: 7px 16px; border: 1px solid transparent; border-radius: 6px;
+    background: var(--accent); color: #fff; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: background 0.15s ease; font-family: inherit;
+  }
+  button:hover { background: var(--accent-dark); }
+
+  .summary-table { width: auto; margin-bottom: 18px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); font-size: 13.5px; }
+  .summary-table td, .summary-table th { text-align: center; padding: 12px 26px; min-width: 90px; }
+  textarea {
+    width: 100%; font-family: inherit; font-size: 12.5px; padding: 6px 8px;
+    box-sizing: border-box; border-radius: 5px; border: 1px solid var(--border);
+  }
+  textarea.autosize { min-height: 28px; overflow: hidden; resize: none; }
+  .save-row { margin-top: 14px; }
+  .manual-row { background: #fffbeb !important; }
+  .manual-row td:first-child { box-shadow: inset 3px 0 0 #f59e0b; }
+  .manual-row input { background: #fffef9; }
+  .remove-btn {
+    background: #fef2f2; border: 1px solid #fecaca !important; color: #b91c1c;
+    font-size: 12px; font-weight: 600; margin: 2px 6px 2px 0;
+  }
+  .remove-btn:hover { background: #fee2e2; }
+  .settlement-link {
+    display: inline-block; padding: 3px 10px; border-radius: 5px; font-size: 11.5px; font-weight: 600;
+    background: var(--accent-soft); color: var(--accent); text-decoration: none; white-space: nowrap;
+  }
+  .settlement-link:hover { background: var(--accent); color: #fff; }
+  .add-row-section { margin-top: 18px; }
+  .add-row-section button { background: var(--surface); color: var(--accent); border: 1px solid var(--accent); }
+  .add-row-section button:hover { background: var(--accent-soft); }
+</style>
+</head>
+<body>
+<div class="page">
+<div style="background:#eef2ff;border:1px solid #c7d2fe;border-radius:8px;padding:10px 16px;margin-bottom:16px;font-size:13px;color:#3730a3;">[읽기 전용 스냅샷] 2026-07 기준 — 이 파일은 그 시점의 데이터를 그대로 보여주는 용도이며, 저장/수정/추가는 반영되지 않습니다.</div><h1>셀러 정산리스트</h1>
+<div class="tabs">
+<a class="active" href="/?month=2026-07">정산리스트</a>
+<a class="" href="/notes?month=2026-07">정산시 참고사항</a>
+</div>
+
+<table class="summary-table">
+<thead>
+<tr>
+<th rowspan="2"></th>
+<th colspan="2">셀러쇼핑몰</th>
+<th colspan="2">거래처(업체링크)</th>
+<th>사업자</th>
+<th>프리랜서</th>
+</tr>
+<tr>
+<th>미수금</th><th>수금완료</th><th>미수금</th><th>수금완료</th><th>미지급금</th><th>미지급금</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>금액</td><td>159,310,300</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td>
+</tr>
+</tbody>
+</table>
+<div class="notice-row">
+<div class="notice">이번 달 16일~말일 데이터는 다음 달 1일에 수집되어 아직 표시되지 않습니다.</div>
+
+</div>
+
+
+<div class="table-wrap">
+<table class="data-table">
+<colgroup>
+<col data-col-key="seq" style="width:82px"/><col data-col-key="settlement_manager" style="width:91px"/><col data-col-key="ended_at" style="width:92px"/><col data-col-key="sales_type" style="width:64px"/><col data-col-key="sales_channel" style="width:120px"/><col data-col-key="seller_name" style="width:110px"/><col data-col-key="manager" style="width:150px"/><col data-col-key="product_name" style="width:220px"/><col data-col-key="actions" style="width:70px"/><col data-col-key="settlement_status" style="width:140px"/><col data-col-key="settlement_amount" style="width:113px"/><col data-col-key="settlement_amount_vendor" style="width:100px"/><col data-col-key="sales_amount" style="width:106px"/><col data-col-key="payment_fee" style="width:85px"/><col data-col-key="withholding_tax" style="width:75px"/><col data-col-key="sample_cost" style="width:75px"/><col data-col-key="company_burden_amount" style="width:90px"/><col data-col-key="note" style="width:93px"/><col data-col-key="vendor_settlement_expected" style="width:110px"/>
+</colgroup>
+<thead>
+<tr>
+<th data-col-key="seq">순번<span class="col-resizer" data-col-key="seq"></span></th>
+<th data-col-key="settlement_manager">정산 담당자<span class="col-resizer" data-col-key="settlement_manager"></span></th>
+<th data-col-key="ended_at">공구종료일<span class="col-resizer" data-col-key="ended_at"></span></th>
+<th data-col-key="sales_type">판매유형<span class="col-resizer" data-col-key="sales_type"></span></th>
+<th data-col-key="sales_channel">판매채널<span class="col-resizer" data-col-key="sales_channel"></span></th>
+<th data-col-key="seller_name">셀러명<span class="col-resizer" data-col-key="seller_name"></span></th>
+<th data-col-key="manager">담당자<span class="col-resizer" data-col-key="manager"></span></th>
+<th data-col-key="product_name">진행상품<span class="col-resizer" data-col-key="product_name"></span></th>
+<th data-col-key="actions">정산서<span class="col-resizer" data-col-key="actions"></span></th>
+<th data-col-key="settlement_status">정산 상태값<span class="col-resizer" data-col-key="settlement_status"></span></th>
+<th data-col-key="settlement_amount">정산금액<span class="col-resizer" data-col-key="settlement_amount"></span></th>
+<th data-col-key="settlement_amount_vendor">정산금액_거래처<span class="col-resizer" data-col-key="settlement_amount_vendor"></span></th>
+<th data-col-key="sales_amount">매출_공구가<span class="col-resizer" data-col-key="sales_amount"></span></th>
+<th data-col-key="payment_fee">결제수수료<span class="col-resizer" data-col-key="payment_fee"></span></th>
+<th data-col-key="withholding_tax">원천세<span class="col-resizer" data-col-key="withholding_tax"></span></th>
+<th data-col-key="sample_cost">샘플비<span class="col-resizer" data-col-key="sample_cost"></span></th>
+<th data-col-key="company_burden_amount">자사부담금액<span class="col-resizer" data-col-key="company_burden_amount"></span></th>
+<th data-col-key="note">비고<span class="col-resizer" data-col-key="note"></span></th>
+<th data-col-key="vendor_settlement_expected">거래처 정산예정<span class="col-resizer" data-col-key="vendor_settlement_expected"></span></th>
+</tr>
+<tr class="filter-row">
+<td></td>
+<td></td>
+<td><span></span></td>
+<td><span></span></td>
+<td><span></span></td>
+<td><span></span></td>
+<td><span></span></td>
+<td><span></span></td>
+<td></td>
+<td colspan="10"></td>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><span></span></td>
+<td>2026-07-01</td>
+<td>사업자</td>
+<td class="wrap-cell">와이어디 쇼핑몰</td>
+<td class="wrap-cell">쭈니맘</td>
+<td><span>강규성</span></td>
+<td class="wrap-cell">히트잇_쭈니맘</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr>
+<td>2</td>
+<td><span></span></td>
+<td>2026-07-01</td>
+<td>사업자</td>
+<td class="wrap-cell">본사쇼핑몰</td>
+<td class="wrap-cell">선선부부하우스</td>
+<td><span>김규민</span></td>
+<td class="wrap-cell">비쎌 슬림 스팀청소기_선선부부하우스</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr>
+<td>3</td>
+<td><span></span></td>
+<td>2026-07-02</td>
+<td>프리랜서</td>
+<td class="wrap-cell">와이어디 쇼핑몰</td>
+<td class="wrap-cell">모노마켓</td>
+<td><span>정석호</span></td>
+<td class="wrap-cell">스미노도마_모노마켓</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr>
+<td>4</td>
+<td><span></span></td>
+<td>2026-07-03</td>
+<td>사업자</td>
+<td class="wrap-cell">와이어디 쇼핑몰</td>
+<td class="wrap-cell">달빛</td>
+<td><span>김규민</span></td>
+<td class="wrap-cell">루홈 스팀다리미_달빛(전용가격)</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr>
+<td>5</td>
+<td><span></span></td>
+<td>2026-07-03</td>
+<td>사업자</td>
+<td class="wrap-cell">와이어디 쇼핑몰</td>
+<td class="wrap-cell">오인스</td>
+<td><span>김규민</span></td>
+<td class="wrap-cell">홈에쎈떼_오인스</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr>
+<td>6</td>
+<td><span></span></td>
+<td>2026-07-03</td>
+<td>프리랜서</td>
+<td class="wrap-cell">와이어디 쇼핑몰</td>
+<td class="wrap-cell">샤니맘</td>
+<td><span>강규성</span></td>
+<td class="wrap-cell">히트잇_샤니맘</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr>
+<td>7</td>
+<td><span></span></td>
+<td>2026-07-03</td>
+<td>프리랜서</td>
+<td class="wrap-cell">본사쇼핑몰</td>
+<td class="wrap-cell">슬기로운 윤맘</td>
+<td><span>김규민</span></td>
+<td class="wrap-cell">한양떡방앗간_슬기로운윤맘</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr class="sellerlink-row">
+<td>8</td>
+<td><span></span></td>
+<td>2026-07-04</td>
+<td>셀러링크</td>
+<td class="wrap-cell">셀러쇼핑몰</td>
+<td class="wrap-cell">김영은마켓</td>
+<td><span>강규성</span></td>
+<td class="wrap-cell">소핀클리너_조이엔피스(김영은마켓)</td>
+<td>
+<a class="settlement-link" href="http://172.30.1.42:5000/settlement/22447" target="_blank">정산서</a>
+</td>
+<td>
+<span>정산서 생성중</span>
+</td>
+<td>
+<span>75,833,130</span>
+</td>
+<td>
+<span>68,971,868</span>
+</td>
+<td>
+<span>93,320,300</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr>
+<td>9</td>
+<td><span></span></td>
+<td>2026-07-05</td>
+<td>프리랜서</td>
+<td class="wrap-cell">와이어디 쇼핑몰</td>
+<td class="wrap-cell">심플팩토리</td>
+<td><span>정석호</span></td>
+<td class="wrap-cell">힐조_심플팩토리(전용가격)</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr>
+<td>10</td>
+<td><span></span></td>
+<td>2026-07-05</td>
+<td>사업자</td>
+<td class="wrap-cell">와이어디 쇼핑몰</td>
+<td class="wrap-cell">선선부부하우스</td>
+<td><span>김규민</span></td>
+<td class="wrap-cell">데코아르 에어건_선선부부하우스</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr>
+<td>11</td>
+<td><span></span></td>
+<td>2026-07-05</td>
+<td>사업자</td>
+<td class="wrap-cell">와이어디 쇼핑몰</td>
+<td class="wrap-cell">오인스</td>
+<td><span>김규민</span></td>
+<td class="wrap-cell">폴레드 허그베어 목욕핸들_오인스</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr>
+<td>12</td>
+<td><span></span></td>
+<td>2026-07-05</td>
+<td>사업자</td>
+<td class="wrap-cell">본사쇼핑몰</td>
+<td class="wrap-cell">깎언니</td>
+<td><span>전석호</span></td>
+<td class="wrap-cell">멜리언스_깎언니(전용)</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr>
+<td>13</td>
+<td><span></span></td>
+<td>2026-07-05</td>
+<td>사업자</td>
+<td class="wrap-cell">와이어디 쇼핑몰</td>
+<td class="wrap-cell">오인스</td>
+<td><span>김규민</span></td>
+<td class="wrap-cell">폴레드 허그베어 목욕핸들 추가옵션_오인스</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr>
+<td>14</td>
+<td><span></span></td>
+<td>2026-07-05</td>
+<td>사업자</td>
+<td class="wrap-cell">본사쇼핑몰</td>
+<td class="wrap-cell">바이율</td>
+<td><span></span></td>
+<td class="wrap-cell">바이타믹스_바이율</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr>
+<td>15</td>
+<td><span></span></td>
+<td>2026-07-06</td>
+<td>프리랜서</td>
+<td class="wrap-cell">와이어디 쇼핑몰</td>
+<td class="wrap-cell">풀킴</td>
+<td><span>정석호</span></td>
+<td class="wrap-cell">폴리보이_풀킴</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr>
+<td>16</td>
+<td><span></span></td>
+<td>2026-07-08</td>
+<td>사업자</td>
+<td class="wrap-cell">와이어디 쇼핑몰</td>
+<td class="wrap-cell">선선부부하우스</td>
+<td><span>김규민</span></td>
+<td class="wrap-cell">키머즈 쉘위고 타는 트라이크 캐리어_선선부부하우스</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr>
+<td>17</td>
+<td><span></span></td>
+<td>2026-07-09</td>
+<td>사업자</td>
+<td class="wrap-cell">와이어디 쇼핑몰</td>
+<td class="wrap-cell">달빛</td>
+<td><span>김규민</span></td>
+<td class="wrap-cell">데코아르 드라이기_달빛</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr class="sellerlink-row">
+<td>18</td>
+<td><span></span></td>
+<td>2026-07-09</td>
+<td>셀러링크</td>
+<td class="wrap-cell">셀러쇼핑몰</td>
+<td class="wrap-cell">여행서아네</td>
+<td><span>김규민</span></td>
+<td class="wrap-cell">히트잇_여행서아네</td>
+<td>
+<a class="settlement-link" href="http://172.30.1.42:5000/settlement/20367" target="_blank">정산서</a>
+</td>
+<td>
+<span>정산서 생성중</span>
+</td>
+<td>
+<span>245,460</span>
+</td>
+<td>
+<span>224,400</span>
+</td>
+<td>
+<span>299,400</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr class="sellerlink-row">
+<td>19</td>
+<td><span></span></td>
+<td>2026-07-09</td>
+<td>셀러링크</td>
+<td class="wrap-cell">셀러쇼핑몰</td>
+<td class="wrap-cell">예스키즈존</td>
+<td><span>김규민</span></td>
+<td class="wrap-cell">히트잇_예스키즈존</td>
+<td>
+<a class="settlement-link" href="http://172.30.1.42:5000/settlement/20368" target="_blank">정산서</a>
+</td>
+<td>
+<span>정산서 생성중</span>
+</td>
+<td>
+<span>245,460</span>
+</td>
+<td>
+<span>224,400</span>
+</td>
+<td>
+<span>299,400</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr>
+<td>20</td>
+<td><span></span></td>
+<td>2026-07-10</td>
+<td>프리랜서</td>
+<td class="wrap-cell">본사쇼핑몰</td>
+<td class="wrap-cell">심플팩토리</td>
+<td><span>정석호</span></td>
+<td class="wrap-cell">폴리보이_심플팩토리</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr>
+<td>21</td>
+<td><span></span></td>
+<td>2026-07-10</td>
+<td>사업자</td>
+<td class="wrap-cell">와이어디 쇼핑몰</td>
+<td class="wrap-cell">오인스</td>
+<td><span>김규민</span></td>
+<td class="wrap-cell">신일제습기_오인스</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr class="sellerlink-row">
+<td>22</td>
+<td><span></span></td>
+<td>2026-07-10</td>
+<td>셀러링크</td>
+<td class="wrap-cell">셀러쇼핑몰</td>
+<td class="wrap-cell">김보경</td>
+<td><span>김규민</span></td>
+<td class="wrap-cell">데코아르 에어건+텀블러_김보경</td>
+<td>
+<a class="settlement-link" href="http://172.30.1.42:5000/settlement/24721" target="_blank">정산서</a>
+</td>
+<td>
+<span>정산서 생성중</span>
+</td>
+<td>
+<span>10,849,430</span>
+</td>
+<td>
+<span>10,166,590</span>
+</td>
+<td>
+<span>15,031,000</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr class="sellerlink-row">
+<td>23</td>
+<td><span></span></td>
+<td>2026-07-10</td>
+<td>셀러링크</td>
+<td class="wrap-cell">셀러쇼핑몰</td>
+<td class="wrap-cell">김영은마켓</td>
+<td><span>강규성</span></td>
+<td class="wrap-cell">트루티(아워박스)_김영은마켓(조이엔피스)</td>
+<td>
+<a class="settlement-link" href="http://172.30.1.42:5000/settlement/24292" target="_blank">정산서</a>
+</td>
+<td>
+<span>정산서 생성중</span>
+</td>
+<td>
+<span>58,225,060</span>
+</td>
+<td>
+<span>43,330,750</span>
+</td>
+<td>
+<span>73,563,200</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr>
+<td>24</td>
+<td><span></span></td>
+<td>2026-07-10</td>
+<td>사업자</td>
+<td class="wrap-cell">와이어디 쇼핑몰</td>
+<td class="wrap-cell">연테이블</td>
+<td><span>강규성</span></td>
+<td class="wrap-cell">부자두부_연테이블</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr>
+<td>25</td>
+<td><span></span></td>
+<td>2026-07-11</td>
+<td>사업자</td>
+<td class="wrap-cell">와이어디 쇼핑몰</td>
+<td class="wrap-cell">명희홈쿡</td>
+<td><span>정석호</span></td>
+<td class="wrap-cell">트루티_명희홈쿡(아워박스)(단독가격)</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr>
+<td>26</td>
+<td><span></span></td>
+<td>2026-07-12</td>
+<td>사업자</td>
+<td class="wrap-cell">와이어디 쇼핑몰</td>
+<td class="wrap-cell">오인스</td>
+<td><span>김규민</span></td>
+<td class="wrap-cell">바첸_오인스(전용가격)</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr>
+<td>27</td>
+<td><span></span></td>
+<td>2026-07-12</td>
+<td>사업자</td>
+<td class="wrap-cell">와이어디 쇼핑몰</td>
+<td class="wrap-cell">아임박선생</td>
+<td><span>정석호</span></td>
+<td class="wrap-cell">동국제약 센스카겔_아임박선생</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr>
+<td>28</td>
+<td><span></span></td>
+<td>2026-07-12</td>
+<td>프리랜서</td>
+<td class="wrap-cell">와이어디 쇼핑몰</td>
+<td class="wrap-cell">모노마켓</td>
+<td><span>김규민</span></td>
+<td class="wrap-cell">금왕돈까스_모노마켓</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr>
+<td>29</td>
+<td><span></span></td>
+<td>2026-07-12</td>
+<td>사업자</td>
+<td class="wrap-cell">본사쇼핑몰</td>
+<td class="wrap-cell">레이첼민선</td>
+<td><span>정석호</span></td>
+<td class="wrap-cell">헬로 풀배터리_레이첼민선</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr class="sellerlink-row">
+<td>30</td>
+<td><span></span></td>
+<td>2026-07-12</td>
+<td>셀러링크</td>
+<td class="wrap-cell">셀러쇼핑몰</td>
+<td class="wrap-cell">바이미룸</td>
+<td><span>정석호</span></td>
+<td class="wrap-cell">남편비누_바이미룸</td>
+<td>
+<a class="settlement-link" href="http://172.30.1.42:5000/settlement/25086" target="_blank">정산서</a>
+</td>
+<td>
+<span>정산서 생성중</span>
+</td>
+<td>
+<span>1,561,600</span>
+</td>
+<td>
+<span>1,464,380</span>
+</td>
+<td>
+<span>1,952,000</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr>
+<td>31</td>
+<td><span></span></td>
+<td>2026-07-12</td>
+<td>사업자</td>
+<td class="wrap-cell">본사쇼핑몰</td>
+<td class="wrap-cell">달빛</td>
+<td><span>김규민</span></td>
+<td class="wrap-cell">멜리언스 실리콘 진동클렌저_달빛 (전용)</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr>
+<td>32</td>
+<td><span></span></td>
+<td>2026-07-15</td>
+<td>사업자</td>
+<td class="wrap-cell">와이어디 쇼핑몰</td>
+<td class="wrap-cell">델라맘마</td>
+<td><span>정석호</span></td>
+<td class="wrap-cell">아추추_델라맘마(결제링크 대행)</td>
+<td>
+<span class="empty">-</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+<tr class="sellerlink-row">
+<td>33</td>
+<td><span></span></td>
+<td>2026-07-15</td>
+<td>셀러링크</td>
+<td class="wrap-cell">셀러쇼핑몰</td>
+<td class="wrap-cell">히히스카이라운지</td>
+<td><span>정석호</span></td>
+<td class="wrap-cell">샌더스 전자디퓨저_히히스카이라운지</td>
+<td>
+<a class="settlement-link" href="http://172.30.1.42:5000/settlement/25018" target="_blank">정산서</a>
+</td>
+<td>
+<span>정산서 생성중</span>
+</td>
+<td>
+<span>12,350,160</span>
+</td>
+<td>
+<span>11,269,521</span>
+</td>
+<td>
+<span>15,437,700</span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+<td>
+<span></span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="save-row"></div>
+
+
+
+
+
+
+</div>
+</body>
+</html>
